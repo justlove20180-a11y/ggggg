@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Permanent Data Storage Website</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f0f4f8;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 15px;
+        }
+
+        h2 { margin-top: 0; font-size: 1rem; color: #444; text-transform: uppercase; letter-spacing: 1px; }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            outline: none;
+            font-size: 15px;
+        }
+
+        input:focus { border-color: #007bff; }
+
+        .btn-add { background-color: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-add:hover { background-color: #0056b3; }
+
+        #searchInput { background-color: #fff9c4; border-color: #fbc02d; }
+
+        /* Data Display Area */
+        .data-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            width: 100%;
+            max-width: 800px;
+            margin-top: 20px;
+        }
+
+        .data-item {
+            background: #fff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .data-text { font-weight: 600; color: #333; }
+
+        .edit-btn, .delete-btn {
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+
+        .edit-btn { color: #28a745; border: 1px solid #28a745; }
+        .edit-btn:hover { background: #28a745; color: white; }
+
+        .delete-btn { color: #dc3545; border: 1px solid #dc3545; }
+        .delete-btn:hover { background: #dc3545; color: white; }
+
+        /* Search Effects */
+        .match { background-color: #4caf50 !important; color: white !important; border-color: #388e3c; transform: scale(1.1); }
+        .match .data-text, .match .edit-btn, .match .delete-btn { color: white; border-color: white; }
+        .no-match { opacity: 0.15; filter: blur(1px); }
+    </style>
+</head>
+<body>
+
+    <!-- 1. Input Section -->
+    <div class="container">
+        <h2>নতুন ডাটা অ্যাড করুন</h2>
+        <div class="input-group">
+            <input type="text" id="newDataInput" placeholder="এখানে লিখুন...">
+            <button class="btn-add" onclick="addData()">Add</button>
+        </div>
+    </div>
+
+    <!-- 2. Search Section -->
+    <div class="container">
+        <h2>সার্চ বার</h2>
+        <input type="text" id="searchInput" placeholder="খুঁজুন..." oninput="searchData()">
+    </div>
+
+    <!-- 3. Result Section -->
+    <div class="data-grid" id="dataGrid">
+        <!-- Data dynamically load hobe -->
+    </div>
+
+    <script>
+        // Browser theke puron data load kora (jodi thake)
+        let dataList = JSON.parse(localStorage.getItem('mySavedData')) || [];
+
+        // Shurutei ekbar render kora
+        renderData();
+
+        function addData() {
+            const input = document.getElementById('newDataInput');
+            const value = input.value.trim();
+            if (value !== "") {
+                dataList.push(value);
+                input.value = "";
+                saveAndRender();
+            }
+        }
+
+        function editData(index) {
+            const newValue = prompt("এডিট করুন:", dataList[index]);
+            if (newValue !== null && newValue.trim() !== "") {
+                dataList[index] = newValue.trim();
+                saveAndRender();
+            }
+        }
+
+        function deleteData(index) {
+            if (confirm("আপনি কি এটি ডিলিট করতে চান?")) {
+                dataList.splice(index, 1);
+                saveAndRender();
+            }
+        }
+
+        // Data save kora ebong screen-e dekhano
+        function saveAndRender() {
+            localStorage.setItem('mySavedData', JSON.stringify(dataList));
+            renderData();
+        }
+
+        function renderData() {
+            const grid = document.getElementById('dataGrid');
+            grid.innerHTML = '';
+            
+            dataList.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'data-item';
+                div.innerHTML = `
+                    <span class="data-text">${item}</span>
+                    <button class="edit-btn" onclick="editData(${index})">Edit</button>
+                    <button class="delete-btn" onclick="deleteData(${index})">Del</button>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function searchData() {
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            const items = document.querySelectorAll('.data-item');
+
+            items.forEach(item => {
+                const text = item.querySelector('.data-text').textContent.toLowerCase();
+                if (term === "") {
+                    item.classList.remove('match', 'no-match');
+                } else if (text.includes(term)) {
+                    item.classList.add('match');
+                    item.classList.remove('no-match');
+                } else {
+                    item.classList.remove('match');
+                    item.classList.add('no-match');
+                }
+            });
+        }
+
+        document.getElementById('newDataInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addData();
+        });
+    </script>
+</body>
+</html>
